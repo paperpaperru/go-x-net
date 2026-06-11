@@ -27,6 +27,7 @@ import (
 	"net/http"
 	"net/http/httptrace"
 	"net/textproto"
+	"runtime"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -1449,7 +1450,13 @@ var (
 // It returns max(1, min(peer's advertised max frame size,
 // Request.ContentLength+1, 512KB)).
 func (cs *clientStream) frameScratchBufferLen(maxFrameSize int) int {
-	const max = 512 << 10
+	var max int64
+	switch runtime.GOOS {
+	case "ios", "android":
+		max = 32 << 10
+	default:
+		max = 512 << 10
+	}
 	n := int64(maxFrameSize)
 	if n > max {
 		n = max
